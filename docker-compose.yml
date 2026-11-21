@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: outagewatch-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_MULTIPLE_DATABASES: subscriber_db,report_db,insights_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - outagewatch-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: outagewatch-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - outagewatch-network
+
+  subscriber-service:
+    build:
+      context: .
+      dockerfile: subscriber-service/Dockerfile
+    container_name: outagewatch-subscriber-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/subscriber_db
+      SPRING_DATASOURCE_USERNAME: subscriber_user
+      SPRING_DATASOURCE_PASSWORD: subscriber_pass
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-env-var}
+      JWT_EXPIRATION_MS: 86400000
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - outagewatch-network
+
+  report-service:
+    build:
+      context: .
+      dockerfile: report-service/Dockerfile
+    container_name: outagewatch-report-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/report_db
+      SPRING_DATASOURCE_USERNAME: report_user
+      SPRING_DATASOURCE_PASSWORD: report_pass
+      SUBSCRIBER_SERVICE_URL: http://subscriber-service:8081
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      OUTAGE_THRESHOLD: 5
+      OUTAGE_WINDOW_MINUTES: 15
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      subscriber-service:
+        condition: service_started
+    networks:
+      - outagewatch-network
+
+  insights-service:
+    build:
+      context: .
+      dockerfile: insights-service/Dockerfile
+    container_name: outagewatch-insights-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/insights_db
+      SPRING_DATASOURCE_USERNAME: insights_user
+      SPRING_DATASOURCE_PASSWORD: insights_pass
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      OUTAGE_THRESHOLD: 5
+      OUTAGE_WINDOW_MINUTES: 15
+      OUTAGE_AUTO_RESOLVE_MINUTES: 30
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - outagewatch-network
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: outagewatch-api-gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-env-var}
+      SUBSCRIBER_SERVICE_URL: http://subscriber-service:8081
+      REPORT_SERVICE_URL: http://report-service:8082
+      INSIGHTS_SERVICE_URL: http://insights-service:8083
+    ports:
+      - "8080:8080"
+    depends_on:
+      subscriber-service:
+        condition: service_started
+      report-service:
+        condition: service_started
+      insights-service:
+        condition: service_started
+    networks:
+      - outagewatch-network
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  outagewatch-network:
+    driver: bridge
