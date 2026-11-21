@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: subscriber-service
+  datasource:
+    url: jdbc:h2:mem:subscriberdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+
+jwt:
+  secret: outagewatch-super-secret-jwt-key-2026-minimum-256-bits-length!
+  expiration-ms: 86400000

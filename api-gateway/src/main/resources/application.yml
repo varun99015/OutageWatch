@@ -1,0 +1,34 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: subscriber-auth
+          uri: ${SUBSCRIBER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/auth/**
+        - id: subscriber-subscribers
+          uri: ${SUBSCRIBER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/subscribers/**
+        - id: report-service
+          uri: ${REPORT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/reports/**
+        - id: insights-service
+          uri: ${INSIGHTS_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/outages/**
+
+jwt:
+  secret: ${JWT_SECRET:outagewatch-super-secret-jwt-key-2026-minimum-256-bits-length!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

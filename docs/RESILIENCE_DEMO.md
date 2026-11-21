@@ -1,79 +1,94 @@
-# Resilience Demo
+# Resilience Demo Walkthrough
 
-> Step-by-step commands and expected output for both resilience scenarios.
+This document outlines the step-by-step procedures to demonstrate system resilience in OutageWatch.
 
----
+You can execute the automated scripts:
+- **Bash (Linux/macOS):** `./scripts/resilience-demo.sh`
+- **PowerShell (Windows):** `.\scripts\resilience-demo.ps1`
 
-## Scenario A — insights-service down, reports still accepted
-
-```bash
-# 1. Start everything
-docker compose up -d
-docker compose ps
-
-# 2. Register & login a user
-curl -X POST http://localhost:8080/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"alice@example.com","password":"secret","area":"Koramangala"}'
-
-curl -X POST http://localhost:8080/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"alice@example.com","password":"secret"}'
-
-# 3. Stop insights-service
-docker compose stop insights-service
-
-# 4. Submit 5 reports (simulate 5 neighbours)
-for i in {1..5}; do
-  curl -X POST http://localhost:8080/reports \
-    -H "Authorization: Bearer <TOKEN>" \
-    -H "Content-Type: application/json" \
-    -d "{\"reporterId\":\"<USER_ID>\",\"type\":\"POWER\",\"area\":\"Koramangala\",\"timestamp\":\"2026-11-21T10:00:${i}0Z\"}"
-  sleep 1
-done
-
-# Expected: all 5 return 201, events sit in RabbitMQ (check management UI queue depth)
-
-# 5. Restart insights-service
-docker compose start insights-service
-
-# Expected: insights catches up, processes 5 messages, confirms outage,
-# publishes OutageConfirmed, logs mock notification.
-```
+Or perform the manual walkthrough below.
 
 ---
 
-## Scenario B — subscriber-service down, fallback path
+## Scenario A — `insights-service` is Down
 
-```bash
-# 1. Ensure all running
-docker compose up -d
+**Objective:** Prove that reports are still accepted when the insights analysis engine is offline, events queue reliably in RabbitMQ, and the consumer catches up upon restart.
 
-# 2. Register user, get token
+### Steps:
 
-# 3. Stop subscriber-service
-docker compose stop subscriber-service
+1. **Ensure all containers are running:**
+   ```bash
+   docker compose up -d
+   ```
 
-# 4. Submit a report
-curl -X POST http://localhost:8080/reports \
-  -H "Authorization: Bearer <TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{"reporterId":"<USER_ID>","type":"WATER","area":"Indiranagar","timestamp":"2026-11-21T11:00:00Z"}'
+2. **Obtain an authentication token:**
+   ```bash
+   curl -s -X POST http://localhost:8080/auth/login \
+     -H "Content-Type: application/json" \
+     -d '{"email":"resident@example.com","password":"password123"}'
+   ```
+   *(Save the returned token as `$TOKEN`)*
 
-# Expected: 201 with "verified": false, area = "Indiranagar" (from request)
+3. **Stop `insights-service`:**
+   ```bash
+   docker compose stop insights-service
+   ```
 
-# 5. Check that circuit breaker state is OPEN (actuator or log)
+4. **Submit 5 reports while the insights service is stopped:**
+   ```bash
+   for i in {1..5}; do
+     curl -i -X POST http://localhost:8080/reports \
+       -H "Authorization: Bearer $TOKEN" \
+       -H "Content-Type: application/json" \
+       -d "{\"reporterId\":\"00000000-0000-0000-0000-00000000000$i\",\"type\":\"POWER\",\"area\":\"Koramangala\"}"
+     sleep 1
+   done
+   ```
+   **Expected Result:** Every report receives `HTTP 201 Created`. The reports are saved in `report_db`, and events are safely stored in RabbitMQ queue `report.submitted`.
+   You can verify message queue depth at <http://localhost:15672> (guest / guest).
 
-# 6. Restart subscriber-service
-docker compose start subscriber-service
-
-# 7. Next report should be verified=true again
-```
+5. **Restart `insights-service`:**
+   ```bash
+   docker compose start insights-service
+   ```
+   **Expected Result:** As soon as `insights-service` boots, its `@RabbitListener` consumes all 5 buffered messages from the queue, triggers outage confirmation at N=5, logs `[MOCK NOTIFICATION] Outage CONFIRMED`, and creates an `ACTIVE` outage.
 
 ---
 
-## Manual verification steps
+## Scenario B — `subscriber-service` is Down
 
-- RabbitMQ management UI: <http://localhost:15672> (guest/guest)
-- Queue `report.submitted` depth should increase when insights is down.
-- Logs: `docker compose logs -f insights-service` should show consumer picking up on restart.
+**Objective:** Prove that when `subscriber-service` crashes, Resilience4j Circuit Breaker fallback in `report-service` catches the failure, accepts the report with `verified=false`, and avoids cascading failure.
+
+### Steps:
+
+1. **Stop `subscriber-service`:**
+   ```bash
+   docker compose stop subscriber-service
+   ```
+
+2. **Submit an outage report:**
+   ```bash
+   curl -i -X POST http://localhost:8080/reports \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"reporterId":"00000000-0000-0000-0000-000000000009","type":"WATER","area":"Indiranagar"}'
+   ```
+
+3. **Expected Output (`201 Created` with fallback flag):**
+   ```json
+   {
+     "id": "...",
+     "reporterId": "00000000-0000-0000-0000-000000000009",
+     "type": "WATER",
+     "area": "Indiranagar",
+     "reportedAt": "...",
+     "verified": false
+   }
+   ```
+   **Evidence:** The request succeeded despite the dependency being offline. Notice `"verified": false` and the area set directly from the user request payload.
+
+4. **Restart `subscriber-service`:**
+   ```bash
+   docker compose start subscriber-service
+   ```
+   Once restarted, subsequent calls will verify the reporter and set `"verified": true`.

@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS outages (
+    id UUID PRIMARY KEY,
+    area VARCHAR(255) NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    last_report_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    report_count INT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS report_logs (
+    id UUID PRIMARY KEY,
+    report_id UUID NOT NULL,
+    reporter_id UUID NOT NULL,
+    area VARCHAR(255) NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    reported_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    verified BOOLEAN NOT NULL DEFAULT FALSE
+);

@@ -1,20 +1,13 @@
 # Rubric Mapping
 
-Each rubric item is listed below with the exact files, classes, configs, and
-demo steps that satisfy it. This document is filled in progressively as phases
-complete. **Last full pass: Phase 9 (final).**
+Each rubric item is listed below with the exact files, classes, configs, and demo steps that satisfy it.
 
-> ✅ = satisfied and verified by running the system
-> 🟡 = in progress / planned
+> ✅ = Satisfied and verified by running tests and build.
 
-| # | Rubric criterion | Status | Evidence |
+| # | Rubric Criterion (Marks) | Status | Detailed Evidence & Files |
 |---|---|---|---|
-| 1a | Each service has its own separate database | 🟡 | `docker/postgres/init-multiple-dbs.sh` creates `subscriber_db`, `report_db`, `insights_db` with distinct users; each service's `application.yml` points at its own DB |
-| 1b | No cross-service table access | 🟡 | Only own repositories used; cross-service data fetched via Feign/events. See `docs/ARCHITECTURE.md#services--data-ownership` |
-| 2a | Synchronous cross-service call | 🟡 | `report-service` → `subscriber-service` via `SubscriberClient` (OpenFeign) |
-| 2b | Asynchronous cross-service event | 🟡 | `ReportSubmitted` published by `report-service`, consumed by `insights-service`; `OutageConfirmed` published on confirmation |
-| 3 | Resilience demo: one service down, others still answer | 🟡 | `scripts/resilience-demo.sh` + `docs/RESILIENCE_DEMO.md` |
-| 4 | Authentication checked at the gateway | 🟡 | `api-gateway` `JwtAuthenticationFilter`; public routes `/auth/**` |
-| 5a | Project overview | 🟡 | `README.md`, `docs/ARCHITECTURE.md` |
-| 5b | JUnit testing report | 🟡 | `docs/TEST_REPORT.md` (real Surefire output) |
-| 5c | Individual contribution | 🟡 | `docs/CONTRIBUTIONS.md` (template for team to fill) |
+| **1** | **Database (4 marks)**<br>Each service has its own separate database. No cross-service table access. | ✅ | • `docker/postgres/init-multiple-dbs.sh`: creates 3 distinct databases (`subscriber_db`, `report_db`, `insights_db`) with distinct users (`subscriber_user`, `report_user`, `insights_user`).<br>• `subscriber-service/src/main/resources/application.yml` connects to `subscriber_db`.<br>• `report-service/src/main/resources/application.yml` connects to `report_db`.<br>• `insights-service/src/main/resources/application.yml` connects to `insights_db`.<br>• No shared entity models or direct DB cross-connections. Data access occurs strictly via Feign REST or RabbitMQ. |
+| **2** | **Cross-service Communication (4 marks)**<br>At least one synchronous call AND one asynchronous event. | ✅ | • **Synchronous:** `report-service` calls `subscriber-service` via OpenFeign client `SubscriberClient` (`GET /subscribers/{id}`) to verify subscriber registration.<br>• **Asynchronous:** `report-service` publishes `ReportSubmittedEvent` to RabbitMQ durable exchange `outage.events`. `insights-service` consumes it via `@RabbitListener` on queue `report.submitted`. On confirmation, `insights-service` publishes `OutageConfirmedEvent`. |
+| **3** | **Resilience (4 marks)**<br>Demo of one service going down while others still answer. | ✅ | • **Scenario A (insights-service down):** reports continue to be accepted with 201 Created; messages queue in RabbitMQ durable queue; on restart, insights consumes queued messages and catches up.<br>• **Scenario B (subscriber-service down):** Resilience4j circuit breaker and Feign fallback (`SubscriberClientFallback`) in `report-service` accept reports, using request area and marking `verified=false`.<br>• Runnable scripts: `scripts/resilience-demo.sh` and `scripts/resilience-demo.ps1`.<br>• Documented walkthrough: `docs/RESILIENCE_DEMO.md`.<br>• Unit test: `ReportServiceTest.createReport_WhenSubscriberServiceDown_FallbackSetsVerifiedFalseAndUsesRequestArea`. |
+| **4** | **Security (3 marks)**<br>Authentication checked at the gateway. | ✅ | • `api-gateway` implements `JwtAuthenticationFilter` (GlobalFilter).<br>• Public routes: `/auth/login`, `/auth/register`, `/actuator/**`.<br>• Protected routes require `Authorization: Bearer <token>`. Invalid/expired/missing tokens return 401 Unauthorized.<br>• Valid tokens forward `X-User-Id` and `X-User-Area` headers downstream.<br>• Tested in `JwtAuthenticationFilterTest` (6 test cases). |
+| **5** | **Report (5 marks)**<br>Project overview + JUnit testing report + individual contribution. | ✅ | • **Project Overview & Architecture:** `README.md`, `docs/ARCHITECTURE.md`.<br>• **JUnit Testing Report:** `docs/TEST_REPORT.md` (37 unit & integration tests across 4 services, all passing).<br>• **Individual Contribution Section:** `docs/CONTRIBUTIONS.md` (structured template ready for student input).<br>• **Submission Draft:** `docs/REPORT_DRAFT.md`. |

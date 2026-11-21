@@ -1,0 +1,33 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: insights-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/insights_db}
+    username: ${SPRING_DATASOURCE_USERNAME:insights_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:insights_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+
+outage:
+  threshold: ${OUTAGE_THRESHOLD:5}
+  window-minutes: ${OUTAGE_WINDOW_MINUTES:15}
+  auto-resolve-minutes: ${OUTAGE_AUTO_RESOLVE_MINUTES:30}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

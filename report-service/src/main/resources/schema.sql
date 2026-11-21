@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS reports (
+    id UUID PRIMARY KEY,
+    reporter_id UUID NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    area VARCHAR(255) NOT NULL,
+    reported_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    verified BOOLEAN NOT NULL DEFAULT FALSE
+);
