@@ -9,11 +9,16 @@ function create_user_and_db() {
   local username=$2
   local password=$3
 
-  echo "Creating database: $database"
+  echo "Creating user and database: $database for $username"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
     CREATE USER ${username} WITH PASSWORD '${password}';
-    CREATE DATABASE ${database};
+    CREATE DATABASE ${database} OWNER ${username};
     GRANT ALL PRIVILEGES ON DATABASE ${database} TO ${username};
+EOSQL
+
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$database" <<-EOSQL
+    GRANT ALL ON SCHEMA public TO ${username};
+    ALTER SCHEMA public OWNER TO ${username};
 EOSQL
 }
 
