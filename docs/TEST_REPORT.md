@@ -100,3 +100,20 @@
 [INFO] Finished at: 2026-11-21T16:24:50+05:30
 [INFO] ------------------------------------------------------------------------
 ```
+
+## 4. Local Dashboard Verification — 2026-11-30
+
+The full Maven verification completed successfully after the dashboard changes:
+
+```text
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+Dashboard backend tests (`python -B -m unittest dashboard.test_server`) passed
+3/3 tests. Browser validation confirmed the dashboard renders its service map
+and controls. Docker Compose status and real start/stop behavior could not be
+validated because the Docker Desktop daemon was unavailable.

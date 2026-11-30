@@ -83,3 +83,17 @@
   runs on 21. Grader environment likely has 21 or a container with 21.
 - **Alternatives considered:** downgrade to 17 — would require a JDK 17
   install for no functional benefit.
+
+## D9 — Local-only Compose operations dashboard
+
+- **Status:** Accepted
+- **Decision:** Run the operations dashboard as a separate Python standard-library
+  server bound to `127.0.0.1`. It reports actual Compose container state and can
+  start or stop only the fixed services declared by this project.
+- **Why:** The dashboard needs Docker host access to demonstrate service
+  isolation, but a Docker control API must not be exposed as part of the public
+  application or bound to a network interface. Keeping it on loopback and
+  passing only fixed Compose arguments avoids accepting arbitrary commands.
+- **Alternatives considered:** Put Docker socket access in a Compose container
+  (grants the container broad host control); provide simulated controls only
+  (does not exercise the project's real resilience behavior).

@@ -54,6 +54,7 @@ flowchart TD
 - JDK 21+
 - Apache Maven 3.9+
 - Docker & Docker Compose (optional for containerized deployment)
+- Python 3.10+ (optional, for the local operations dashboard)
 
 ### 1. Build and Run Tests
 ```bash
@@ -81,6 +82,15 @@ docker compose ps
 - **Bash:** `./scripts/resilience-demo.sh`
 - **PowerShell:** `.\scripts\resilience-demo.ps1`
 - Detailed walkthrough: [docs/RESILIENCE_DEMO.md](file:///c:/Users/varu9/OneDrive/Desktop/Projects/OutageWatch/docs/RESILIENCE_DEMO.md)
+
+### 5. Open the Local Operations Dashboard
+The dashboard visualizes the Compose service graph, refreshes container status every three seconds, tracks recent availability samples, and can start or stop one allowlisted OutageWatch service at a time.
+
+```powershell
+python dashboard\server.py
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Start the Compose stack first with `docker compose up --build -d`. The dashboard binds to loopback only; its controls run fixed Docker Compose commands from this repository and do not stop dependent or unrelated services. Stopping PostgreSQL or RabbitMQ preserves their data volumes. Stop the dashboard with `Ctrl+C`.
 
 ---
 

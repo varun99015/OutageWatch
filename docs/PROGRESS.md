@@ -113,3 +113,11 @@ _Entries are written after every phase. Format: `YYYY-MM-DD · Phase N` — date
 - Executed `mvn clean test` across the entire multi-module project (37/37 tests passing, 0 failures).
 - Packaged executable JARs for all services via `mvn package -DskipTests`.
 - Completed all documentation: `RUBRIC_MAPPING.md`, `TEST_REPORT.md`, `ARCHITECTURE.md`, `API.md`, `REPORT_DRAFT.md`, `README.md`.
+
+## Local Operations Dashboard — 2026-11-30
+
+**Done:**
+- Added a standalone, loopback-only browser dashboard for live Docker Compose service status.
+- Added an animated dependency map, availability history, activity feed, and per-service start/stop controls.
+- Restricted controls to the six fixed OutageWatch Compose services; stopping a service leaves other containers and persisted volumes untouched.
+- Documented startup and local-only control behavior in the README.
