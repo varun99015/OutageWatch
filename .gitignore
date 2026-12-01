@@ -57,3 +57,7 @@ target/site/jacoco/
 
 # IntelliJ
 out/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

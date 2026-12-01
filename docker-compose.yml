@@ -143,6 +143,19 @@ services:
     networks:
       - outagewatch-network
 
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: outagewatch-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    networks:
+      - outagewatch-network
+
 volumes:
   postgres_data:
   rabbitmq_data:

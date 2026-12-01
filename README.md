@@ -67,12 +67,14 @@ mvn package -DskipTests
 
 ### 2. Run with Docker Compose
 ```bash
-# Start PostgreSQL, RabbitMQ, and all 4 microservices
+# Start PostgreSQL, RabbitMQ, all 4 microservices, and the React Frontend (:3000)
 docker compose up --build -d
 
 # Check status of containers
 docker compose ps
 ```
+
+Open the Web Frontend Showcase at **<http://localhost:3000>** (or run Vite dev mode locally with `cd frontend && npm run dev` on **<http://localhost:5173>**).
 
 ### 3. Run Automated Smoke Test
 - **Bash:** `./scripts/smoke-test.sh`

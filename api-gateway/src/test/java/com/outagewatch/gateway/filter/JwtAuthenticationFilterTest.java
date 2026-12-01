@@ -141,4 +141,21 @@ class JwtAuthenticationFilterTest {
         assertTrue(chainExecuted.get());
         assertNull(exchange.getResponse().getStatusCode());
     }
+
+    @Test
+    void corsPreflightOptions_ShouldBypassAuthentication() {
+        MockServerHttpRequest request = MockServerHttpRequest.options("/reports").build();
+        MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        AtomicBoolean chainExecuted = new AtomicBoolean(false);
+        GatewayFilterChain chain = ex -> {
+            chainExecuted.set(true);
+            return Mono.empty();
+        };
+
+        filter.filter(exchange, chain).block();
+
+        assertTrue(chainExecuted.get());
+        assertNull(exchange.getResponse().getStatusCode());
+    }
 }

@@ -4,7 +4,7 @@
 **Java Version:** 21.0.11  
 **Build Tool:** Apache Maven 3.9.16  
 **Status:** **BUILD SUCCESS**  
-**Total Tests:** 37  
+**Total Tests:** 38  
 **Failures:** 0  
 **Errors:** 0  
 **Skipped:** 0  
@@ -15,24 +15,25 @@
 
 | Module | Test Classes | Tests Run | Failures | Errors | Skipped | Status |
 |---|---|---|---|---|---|---|
-| **api-gateway** | 1 | 6 | 0 | 0 | 0 | PASSED |
+| **api-gateway** | 1 | 7 | 0 | 0 | 0 | PASSED |
 | **subscriber-service** | 5 | 17 | 0 | 0 | 0 | PASSED |
 | **report-service** | 2 | 7 | 0 | 0 | 0 | PASSED |
 | **insights-service** | 2 | 7 | 0 | 0 | 0 | PASSED |
-| **Total** | **10** | **37** | **0** | **0** | **0** | **100% PASS** |
+| **Total** | **10** | **38** | **0** | **0** | **0** | **100% PASS** |
 
 ---
 
 ## 2. Test Details by Class
 
 ### `api-gateway`
-- **`JwtAuthenticationFilterTest` (6 tests):**
+- **`JwtAuthenticationFilterTest` (7 tests):**
   - `publicEndpoints_ShouldBypassAuthentication`: Verifies `/auth/login` proceeds without Authorization header.
   - `publicEndpointRegister_ShouldBypassAuthentication`: Verifies `/auth/register` proceeds without token.
   - `protectedEndpoint_MissingToken_ShouldReturn401`: Verifies 401 when header is omitted.
   - `protectedEndpoint_InvalidToken_ShouldReturn401`: Verifies 401 on malformed or invalid signature.
   - `protectedEndpoint_ExpiredToken_ShouldReturn401`: Verifies 401 when token expiration is in the past.
   - `protectedEndpoint_ValidToken_ShouldPassAndForwardHeaders`: Verifies token validation and mutation of `X-User-Id` and `X-User-Area` headers.
+  - `corsPreflightOptions_ShouldBypassAuthentication`: Verifies CORS `OPTIONS` preflight requests bypass JWT blocking.
 
 ### `subscriber-service`
 - **`JwtServiceTest` (3 tests):**
